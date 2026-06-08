@@ -1,0 +1,114 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.1
+    container_name: clima_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: clima
+      MYSQL_USER: clima_user
+      MYSQL_PASSWORD: clima_pass
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3306:3306"
+    networks:
+      - clima-net
+
+  api1:
+    build: ./api
+    container_name: clima_api1
+    environment:
+      INSTANCE_NAME: API-1
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: clima_user
+      DB_PASSWORD: clima_pass
+      DB_NAME: clima
+      CACHE_TTL_SECONDS: 30
+    depends_on:
+      - mysql
+    networks:
+      - clima-net
+
+  api2:
+    build: ./api
+    container_name: clima_api2
+    environment:
+      INSTANCE_NAME: API-2
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: clima_user
+      DB_PASSWORD: clima_pass
+      DB_NAME: clima
+      CACHE_TTL_SECONDS: 30
+    depends_on:
+      - mysql
+    networks:
+      - clima-net
+
+  api3:
+    build: ./api
+    container_name: clima_api3
+    environment:
+      INSTANCE_NAME: API-3
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: clima_user
+      DB_PASSWORD: clima_pass
+      DB_NAME: clima
+      CACHE_TTL_SECONDS: 30
+    depends_on:
+      - mysql
+    networks:
+      - clima-net
+
+  nginx:
+    image: nginx:stable-alpine
+    container_name: clima_nginx
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api1
+      - api2
+      - api3
+    networks:
+      - clima-net
+
+  sensor:
+    build: ./sensor
+    container_name: clima_sensor
+    environment:
+      NGINX_HOST: nginx
+      SENSOR_INTERVAL_SECONDS: 30
+    depends_on:
+      - nginx
+    networks:
+      - clima-net
+
+  jupyter:
+    build: ./notebook
+    container_name: clima_jupyter
+    ports:
+      - "8888:8888"
+    volumes:
+      - ./notebook:/home/jovyan/work
+    environment:
+      JUPYTER_ENABLE_LAB: "yes"
+      GRANT_SUDO: "yes"
+    depends_on:
+      - mysql
+    networks:
+      - clima-net
+
+networks:
+  clima-net:
+    driver: bridge
+
+volumes:
+  mysql_data:

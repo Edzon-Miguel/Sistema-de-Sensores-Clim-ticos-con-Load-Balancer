@@ -1,0 +1,7 @@
+Flask==2.3.5
+requests==2.31.0
+PyMySQL==1.1.0
+pandas==2.2.3
+matplotlib==3.9.2
+SQLAlchemy==2.0.20
+jupyterlab==4.3.1
